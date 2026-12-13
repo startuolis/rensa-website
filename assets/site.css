@@ -37,3 +37,11 @@ main .quote form input,main .quote form select,main .quote form textarea{backgro
 footer{background:#0a1929;color:var(--premium-text)}
 @media(max-width:1150px){nav.wrap .menu{border:1px solid #72859c35!important;border-radius:12px;background:#1a2c3c}.menu span{background-color:#e4c28a!important}.menu[aria-expanded=true]{background:transparent}.menu[aria-expanded=true] span{background-color:#101f35!important}}
 @media(max-width:800px){body:not(.services-premium) .subhero{padding-block:38px 44px}body:not(.services-premium) .subhero h1{margin-top:0}body:not(.services-premium) .subhero p{margin-bottom:0}main>section:not(.service-picker){padding-block:44px}}
+
+/* Seamless original logo: match its navy artwork background and soften the image boundary. */
+body>header,body.services-premium>header{--brand-navy:#15213b;background:linear-gradient(to bottom,var(--brand-navy) 0 110px,transparent 110px),radial-gradient(ellipse at 92% 10%,#233a50 0%,transparent 55%),#0c1c2d}
+body>header::before,body.services-premium>header::before{inset:110px 0 0}
+body>header nav.wrap{background:#15213b}
+footer{background:#15213b}
+.brand .logo-original{mix-blend-mode:lighten;-webkit-mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(to bottom,transparent,#000 3%,#000 97%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(to bottom,transparent,#000 3%,#000 97%,transparent);mask-composite:intersect}
+@media(max-width:1150px){body>header,body.services-premium>header{background:linear-gradient(to bottom,#15213b 0 88px,transparent 88px),radial-gradient(ellipse at 92% 10%,#233a50 0%,transparent 55%),#0c1c2d}body>header::before,body.services-premium>header::before{inset:88px 0 0}}
