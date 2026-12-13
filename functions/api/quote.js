@@ -3,8 +3,13 @@ export async function onRequestPost({request,env}) {
  if(!env.BREVO_API_KEY)return json({success:false,message:"Siuntimas dar nesukonfigūruotas."},503);
  if(request.headers.get("Origin")!==new URL(request.url).origin)return json({success:false},403);
  if(Number(request.headers.get("Content-Length")||0)>16000)return json({success:false},413);
- let f;try{f=await request.formData()}catch{return json({success:false},400)}
+ const type=request.headers.get("Content-Type")||"";if(!/^(multipart\/form-data|application\/x-www-form-urlencoded)\b/i.test(type))return json({success:false},415);
+ let f;try{const reader=request.body.getReader(),chunks=[];let size=0;while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>16000){await reader.cancel();return json({success:false},413)}chunks.push(value)}const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.byteLength}f=await new Response(bytes,{headers:{"Content-Type":type}}).formData()}catch{return json({success:false},400)}
+ if([...f.values()].some(v=>typeof v!=="string"))return json({success:false},400);
  if(f.get("_honey"))return json({success:false},400);
+ const name=String(f.get("Vardas ir pavardė")||"").trim();if(!name||name.length>150)return json({success:false,message:"Įrašykite vardą ir pavardę."},400);
+ if(String(f.get("Papildoma informacija apie įmonės veiklą")||"").length>2000)return json({success:false,message:"Papildoma informacija per ilga."},400);
+ for(const field of ["Darbuotojai","Pirkimai","Pardavimai","Banko operacijos"]){const v=String(f.get(field)||"").trim();if(v&&!/^\d{1,9}$/.test(v))return json({success:false,message:"Patikrinkite skaičių laukelius."},400)}
  const email=String(f.get("email")||"").trim();if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({success:false,message:"Patikrinkite el. pašto adresą."},400);
  const fields=[["Vardas ir pavardė","Vardas ir pavardė"],["Įmonės forma","Įmonės forma"],["PVM","PVM mokėtojas"],["Darbuotojai","Darbuotojų skaičius"],["Pirkimai","Pirkimo sąskaitos per mėnesį"],["Pardavimai","Pardavimo sąskaitos per mėnesį"],["Banko operacijos","Banko operacijos per mėnesį"],["email","El. paštas"],["Papildoma informacija apie įmonės veiklą","Įmonės veikla"]];
  const values=fields.map(([key,label])=>[label,String(f.get(key)||"").trim().slice(0,2000)||"–"]);
