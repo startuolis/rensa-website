@@ -1,0 +1,15 @@
+export async function onRequestPost({request,env}) {
+ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+ if(!env.BREVO_API_KEY)return json({success:false,message:"Siuntimas dar nesukonfigūruotas."},503);
+ if(request.headers.get("Origin")!==new URL(request.url).origin)return json({success:false},403);
+ if(Number(request.headers.get("Content-Length")||0)>16000)return json({success:false},413);
+ let f;try{f=await request.formData()}catch{return json({success:false},400)}
+ if(f.get("_honey"))return json({success:false},400);
+ const email=String(f.get("email")||"").trim();if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({success:false,message:"Patikrinkite el. pašto adresą."},400);
+ const fields=[["Įmonės forma","Įmonės forma"],["PVM","PVM mokėtojas"],["Darbuotojai","Darbuotojų skaičius"],["Pirkimai","Pirkimo sąskaitos per mėnesį"],["Pardavimai","Pardavimo sąskaitos per mėnesį"],["Banko operacijos","Banko operacijos per mėnesį"],["email","El. paštas"],["Papildoma informacija apie įmonės veiklą","Įmonės veikla"]];
+ const values=fields.map(([key,label])=>[label,String(f.get(key)||"").trim().slice(0,2000)||"–"]);
+ const now=new Date();const parts=Object.fromEntries(new Intl.DateTimeFormat("lt-LT",{timeZone:"Europe/Vilnius",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(now).map(p=>[p.type,p.value]));const time=parts.year+"-"+parts.month+"-"+parts.day+", "+parts.hour+":"+parts.minute;
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const html='<div style="font-family:Arial,sans-serif;color:#101f35;max-width:640px;margin:auto"><div style="background:#101f35;color:white;padding:24px"><h2 style="margin:0">MB Rensa</h2><p style="margin-bottom:0">Nauja apskaitos paslaugų užklausa</p></div><p style="color:#666">Gauta: '+esc(time)+' (Lietuvos laiku)</p><table style="width:100%;border-collapse:collapse">'+values.map(([k,v])=>'<tr><td style="padding:12px 8px;border-bottom:1px solid #ddd;font-weight:bold;width:48%">'+esc(k)+'</td><td style="padding:12px 8px;border-bottom:1px solid #ddd;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(v)+'</td></tr>').join("")+'</table><p>Atsakyti klientui galite paspaudę „Atsakyti“.</p></div>';
+ try{const r=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"api-key":env.BREVO_API_KEY,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({sender:{name:"MB Rensa | Svetainė",email:"info@rensa.lt"},to:[{email:"info@rensa.lt"}],replyTo:{email},subject:"Nauja MB Rensa apskaitos užklausa",htmlContent:html,textContent:"Gauta: "+time+" (Lietuvos laiku)\n"+values.map(([k,v])=>k+": "+v).join("\n")})});if(!r.ok)return json({success:false,message:"Siuntimas nepavyko."},502);const result=await r.json();return json({success:!!result.messageId},result.messageId?200:502)}catch{return json({success:false,message:"Siuntimo patvirtinimas negautas."},502)}
+}
