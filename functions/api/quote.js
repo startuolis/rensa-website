@@ -6,7 +6,7 @@ export async function onRequestPost({request,env}) {
  let f;try{f=await request.formData()}catch{return json({success:false},400)}
  if(f.get("_honey"))return json({success:false},400);
  const email=String(f.get("email")||"").trim();if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({success:false,message:"Patikrinkite el. pašto adresą."},400);
- const fields=[["Įmonės forma","Įmonės forma"],["PVM","PVM mokėtojas"],["Darbuotojai","Darbuotojų skaičius"],["Pirkimai","Pirkimo sąskaitos per mėnesį"],["Pardavimai","Pardavimo sąskaitos per mėnesį"],["Banko operacijos","Banko operacijos per mėnesį"],["email","El. paštas"],["Papildoma informacija apie įmonės veiklą","Įmonės veikla"]];
+ const fields=[["Vardas ir pavardė","Vardas ir pavardė"],["Įmonės forma","Įmonės forma"],["PVM","PVM mokėtojas"],["Darbuotojai","Darbuotojų skaičius"],["Pirkimai","Pirkimo sąskaitos per mėnesį"],["Pardavimai","Pardavimo sąskaitos per mėnesį"],["Banko operacijos","Banko operacijos per mėnesį"],["email","El. paštas"],["Papildoma informacija apie įmonės veiklą","Įmonės veikla"]];
  const values=fields.map(([key,label])=>[label,String(f.get(key)||"").trim().slice(0,2000)||"–"]);
  const now=new Date();const parts=Object.fromEntries(new Intl.DateTimeFormat("lt-LT",{timeZone:"Europe/Vilnius",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(now).map(p=>[p.type,p.value]));const time=parts.year+"-"+parts.month+"-"+parts.day+", "+parts.hour+":"+parts.minute;
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
